@@ -15,10 +15,6 @@ Cons:
 1. There are significant zigzags in the location detection
 2. Segmentation is sometimes incorrect 
 
-## Design documents
-
-1. 
-
 ### iOS
 
 Pros:
