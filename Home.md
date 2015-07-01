@@ -28,4 +28,4 @@ Cons:
 1. Segmentation still does not work - reading the activity values is an async operation that does not complete in the timeframe that we expect
 
 ## Design decisions
-1. [Data formats](../Data-format-design)
+1. [Data formats](/Data-format-design)
