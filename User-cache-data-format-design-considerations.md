@@ -6,7 +6,7 @@ Our cache actually performs two different functions:
 2. _Sensed data_: For this data, what we arguably want is not a cache, but rather, a message bus that transfers the sensed data to the server. Once the data has been processed, it can be removed from the cache, and it will never be restored. For simplicity, we handle this by using a set of documents that represents "sensed data since the last sync". The logical representation of this data is shown in the [[Data-interchange-specifications]] document.
 3. _UI screens_: We also want to deploy UI screens to the phone filesystem in order to support dynamic, on-the-fly updating without having to go through the app store. We will defer the design of this component until the first two are implemented, but a high-level solution might be to send a set of git URLs which can be cloned onto the phone filesystem.
 
-It is clear that our needs fit into several common systems patterns, but need to be adapted for offline operation. In particular, users should have the option to delay UI screen deployments and sensed data uploads when the phone is connected over WiFi.
+It is clear that our needs fit into several common systems patterns, but need to be adapted for offline operation. In particular, users should have the option to delay UI screen deployments and sensed data uploads until the phone is connected over WiFi.
 
 ## Comparison to current architecture
 The most popular current commercial phone app architectures, exemplified by Meteor, is to use the phone largely as a display terminal. This implies the following flow: gather data from user input -> analyse/share on server -> send push notification -> load and display result when user launches the app. This does not take into account the full capabilities of the phone as a computation device, capable of working in the background. Part of the reason for this might be that this is the mode that iOS favors - background operation is severely restricted and is only permitted for a small set of operations. But this really restricts the potential of the phone as a computation device. We do not have this restriction since our app is location centric and is permitted to run in the background, even on iOS. This allows us to explore a more rich computational experience on the phone with periodic syncs of information and more independent operation. This also avoids having the radio on all the time, which is a significant battery drain. It is unclear if the CPU or the radio is the bigger drain, but given that both the CPU and the radio have to be turned on to send or receive information, having the radio off seems to be a net win.
@@ -37,16 +37,17 @@ The metadata for each entry consists of:
 
 1. `write_ts`: The timestamp at which the entry was last written
 2. `read_ts`: The timestamp at which the entry was last read
-3. `type`: `'document'`, `'message'` or `'file'`
+3. `type`: `'document'`, `'rw-document'`, `'message'` or `'file'`
 4. `key`: e.g. `'data/game'` or `'background/accelerometer'`
 4. `processed_ts`: an indication that the entry was processed successfully after it was read. Might be useful for messages. Remove if not useful.
 5. `plugin`: an indication of the plugin that the document is associated with. Might be useful for documents, to indicate when they can be purged from the cache - a document related to a plugin that is no longer in use can be safely purged.
+6. `weight`: `"light"` to represent small and quick data that can be transferred over all types of network; `"heavy"` to represent heavyweight data, such as user screens, that should be preferentially be transferred only over WiFi (if the user specifies).
 
 In addition, each entry has a `data` field that contains the data in JSON format.
 
 Here is an example for each type of entry.
 
-1. _Document_: 
+1. _Read only document_: 
 
 ```
 {
@@ -64,7 +65,8 @@ Here is an example for each type of entry.
   }
 }
 ```
-2. _Message_:
+
+1. _Message_:
 ```
 {
   "metadata": {
@@ -82,3 +84,19 @@ Here is an example for each type of entry.
 }
 ```
 
+1. _Read/Write document_:
+```
+{
+  "metadata": {
+    "write_ts": 1435856237,
+    "read_ts": 1435856238,
+    "type": "rw-document",
+    "key": "diary/mode_confirmation",
+    // processed_ts is not yet set because it hasn't yet been processed
+  },
+  "data" : {
+    "section_id": sid1,
+    "mode": "walking",
+  }
+}
+```
