@@ -2,9 +2,14 @@
 
 Our cache actually performs two different functions:
 
-1. _Bidirectional cache:_ Each cache entry is a document. Each document is associated with metadata such as retrieval time and access time. The cache transfers the document as a whole. While this is similar to the existing HTTP cache, unlike most HTTP caches, our cache only returns data that it has - it does not contact the server for information. The assumption is that any missing data will arrive in the next sync. We may need to revisit this assumption if we want more real-time operation. A second variation is that we can save cached data at a later stage as well. This is one of the other differences from the HTTP cache. We can, of course, choose to use a HTTP cache for the GET and our code for the PUT. At this time, that seems unnecessarily complex. 
+1. _Bidirectional Document cache:_ Each cache entry is a document. Each document is associated with metadata such as retrieval time and access time. The cache transfers the document as a whole. While this is similar to the existing HTTP cache, unlike most HTTP caches, our cache only returns data that it has - it does not contact the server for information. The assumption is that any missing data will arrive in the next sync. We may need to revisit this assumption if we want more real-time operation. A second variation is that we can save cached data at a later stage as well. This is one of the other differences from the HTTP cache. We can, of course, choose to use a HTTP cache for the GET and our code for the PUT. At this time, that seems unnecessarily complex. 
 2. _Sensed data_: For this data, what we arguably want is not a cache, but rather, a message bus that transfers the sensed data to the server. Once the data has been processed, it can be removed from the cache, and it will never be restored. For simplicity, we handle this by using a set of documents that represents "sensed data since the last sync". The logical representation of this data is shown in the [[Data-interchange-specifications]] document.
-3. _UI screens_: We also want to cache our UI screens locally in order to support dynamic updating without having to go through the app store. We will defer the design of this component until the first two are implemented, but a high-level solution might be to send a set of git URLs which can be cloned onto the phone filesystem.
+3. _UI screens_: We also want to deploy UI screens to the phone filesystem in order to support dynamic, on-the-fly updating without having to go through the app store. We will defer the design of this component until the first two are implemented, but a high-level solution might be to send a set of git URLs which can be cloned onto the phone filesystem.
+
+It is clear that our needs fit into several common systems patterns, but need to be adapted for offline operation. In particular, users should have the option to delay UI screen deployments and sensed data uploads when the phone is connected over WiFi.
+
+## Comparison to current architecture
+The most popular current commercial phone app architectures, exemplified by Meteor, is to use the phone largely as a display terminal. This implies the following flow: gather data from user input -> analyse/share on server -> send push notification -> load and display result when user launches the app. This does not take into account the full capabilities of the phone as a computation device, capable of working in the background. Part of the reason for this might be that this is the mode that iOS favors - background operation is severely restricted and is only permitted for a small set of operations. But this really restricts the potential of the phone as a computation device. We do not have this restriction since our app is location centric and is permitted to run in the background, even on iOS. This allows us to explore a more rich computational experience on the phone with periodic syncs of information and more independent operation. This also avoids having the radio on all the time, which is a significant battery drain. It is unclear if the CPU or the radio is the bigger drain, but given that both the CPU and the radio have to be turned on to send or receive information, having the radio off seems to be a net win.
 
 ## Data organization
 The primary design decisions for the data organization of the user cache deal the structure of the data.
@@ -15,20 +20,65 @@ The primary design decisions for the data organization of the user cache deal th
 In general, we assume that option (2) is better because it is more standard and has an extensive literature.
 
 ## Our decision
-In our case, because of our set of requirements, we will use a hybrid approach. First, we will divide our cache entries into three types.
-1. _Documents_: Documents cached on the phone for offline access. Typically updated or replaced with a new version, only deleted if the phone code no longer needs to access it.
-2. _Messages_: Data sent from the phone to the server, can be deleted after processing.
-3. _Files_: Details later.
+In our case, because of our set of requirements, we will use a hybrid approach in which our cache entries are agnostic to the data that they store, but the metadata provides some indication of the data's place in the logical structure. The logical structure, with examples, is shown in [[Data-interchange-specifications]].
 
-A logical version of this structure, with examples, is shown in [[Data-interchange-specifications]].
+1. _Read-only documents_: Documents cached on the phone for offline access. Typically updated or replaced with a new version, only deleted if the phone code no longer needs to access it. Each document typically has a unique key that represents the path to it in the logical representation of the data.
+2. _Messages_: Data sent from the phone to the server, can be deleted after processing. If the message represents user specified data, it will have a unique key, and the key will represent the path in the logical representation of the data. If the message represents sensed data, it represents one element in an array, so it will not have a unique key.
+3. _Files_: Details later.
+4. _Read-write documents_: A special consideration is that of read-write documents - documents that the user creates, and which need to be sent to the server, but also displayed to the user. A naive approach might be to assume that the document is sent to the server, processed immediately and the modified information is displayed to the user. However, this is would not take into account offline operation. In order to handle offline operation, the values should be displayed to the user from the cache until the push to server -> analysis -> push to client cycle is complete. This is a fairly simple override pattern, except for the question of when the entries will be deleted or purged from the cache. Let us consider two examples to motivate the answer.
+* _confirmed modes_: confirmed modes can be purged as soon as the corresponding trip in the document cache has the confirmed mode set
+* _primary_car_mpg_: is never purged - retained even after the server has processed it. Maybe we can say that it is purged after the mpg has shown up in the user's profile. This assumes that the user profile is a read-only document, which makes sense.
+So we will make the code that does the unification of the data from two sources (written version if exists, read version otherwise) purge the cache since it already knows which write version and which read version map to each other.
 
 ## Implementation version
 In keeping with (2) above, our cache will store entries without attempting to interpret the data. This means that information on interpretation needs to be stored in metadata.
+
 The metadata for each entry consists of:
 
 1. `write_ts`: The timestamp at which the entry was last written
 2. `read_ts`: The timestamp at which the entry was last read
 3. `type`: `'document'`, `'message'` or `'file'`
-4. `processed`: an indication that the entry was processed successfully after it was read. Might be useful for messages. Remove if not useful.
+4. `key`: e.g. `'data/game'` or `'background/accelerometer'`
+4. `processed_ts`: an indication that the entry was processed successfully after it was read. Might be useful for messages. Remove if not useful.
+5. `plugin`: an indication of the plugin that the document is associated with. Might be useful for documents, to indicate when they can be purged from the cache - a document related to a plugin that is no longer in use can be safely purged.
 
-In addition, there is a `data` field that contains the data in JSON format.
+In addition, each entry has a `data` field that contains the data in JSON format.
+
+Here is an example for each type of entry.
+
+1. _Document_: 
+
+```
+{
+  "metadata": {
+    "write_ts": 1435856137,
+    "read_ts": 1435856138,
+    "type": "document",
+    "key": "data/carbon_footprint",
+    "plugin": "data"
+  },
+  "data" : {
+    "mine": 45.64,
+    "avg": 21.35,
+    "optimal": 44.21
+  }
+}
+```
+2. _Message_:
+```
+{
+  "metadata": {
+    "write_ts": 1435856237,
+    "read_ts": 1435856238,
+    "type": "message",
+    "key": "background/location",
+    // processed_ts is not yet set because it hasn't yet been processed
+  },
+  "data" : {
+    "mLat": 45.64,
+    "mLng": 21.35,
+    "time": 1435856237,
+  }
+}
+```
+
