@@ -204,6 +204,27 @@ Things that can be used for both user results and background configuration, e.g.
         }
     }
 
+## Builtin implementation
+In the builtin implementation, the cache sync happens through two REST API calls. 
+
+* The `/usercache/put` sends the data from the phone to the server in a field called `phone_to_server`, i.e.
+```json
+{
+phone_to_server: {
+    'user': {...},
+    'background': {...}
+}
+}
+```
+
+* The `/usercache/get` call pulls the data from the server to the phone. This doesn't have a root node (*Questions: Should it?*), e.g.
+```json
+{
+    'background_config': {...},
+    'user': {...}
+}
+```
+
 ## Implementation plan
 Since this is the background data collection repo, we will implement the
 background parts of both the server -> phone and phone -> server components as
