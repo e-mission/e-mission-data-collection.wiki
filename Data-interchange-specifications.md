@@ -3,7 +3,6 @@
 ## Phone -> server component
 
 This can again be split into two components - user generated data and data from background sensing.
-
 ### User generated data
 
 We want this to be as flexible as possible in order to support the rapid deployment of screens that can collect additional data. Each screen can add new keys to this area, and the corresponding server side module can read the corresponding keys, e.g.
@@ -217,7 +216,7 @@ phone_to_server: {
 }
 ```
 
-* The `/usercache/get` call pulls the data from the server to the phone. This doesn't have a root node (*Questions: Should it?*), e.g.
+* The `/usercache/get` call pulls the data from the server to the phone. This doesn't have a root node (*Question: Should it?*), e.g.
 ```json
 {
     'background_config': {...},
