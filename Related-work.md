@@ -1,16 +1,15 @@
 This is a list of similar projects and how they compare to our goals. In other words, an ongoing justification of why I'm writing this myself instead of using an existing codebase.
 
 Here's a list of the goals that I have for what I call "the sync layer".
+
 1. Low power consumption, which implies:
  - Not using the sensors unless we have to
  - Using the lowest power version of the sensors that are feasible
- - Offline caching and periodic sync. Per: https://source.android.com/devices/tech/power/index.html
+ - Offline caching and periodic sync. Per: https://source.android.com/devices/tech/power/index.html indicates that using the cellular radio to transmit data is very power intensive: an order of magnitude worse than using wifi, and two times worse than using the GPS continuously. So sending sensor data up to the server continuously or pulling data from the server continuously is going to kill the battery, even if the connectivity is not intermittent.
     - screen on at max brightness: 300mA - 600mA
     - wifi on and transmitting: 31mA
     - radio transmitting: 100mA - 300mA
     - gps acquiring signal: 50mA
-
-    So using the cellular radio to transmit data is very power intensive: an order of magnitude worse than using wifi, and two times worse than using the GPS continuously. So sending sensor data up to the server continuously or pulling data from the server continuously is going to kill the battery, even if the connectivity is not intermittent.
 2. Support for both push (listener based) and pull sensors
   - Push sensors are mainly sensors that are already supported for polling at various frequencies by the phone OS
   - Pull sensors are mainly sensors that we need to query periodically, such as the fuel consumption using bluetooth
