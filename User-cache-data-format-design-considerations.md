@@ -66,6 +66,7 @@ Here is an example for each type of entry.
     }
     ```
 1. _Message_:
+
     ```
     {
       "metadata": {
@@ -83,6 +84,7 @@ Here is an example for each type of entry.
     }
     ```
 1. _Read/Write document_:
+
     ```
     {
       "metadata": {
