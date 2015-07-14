@@ -66,4 +66,5 @@ which additional columns to load. At this point, this does not satisfy any
 known use case, and increases complexity, so we will defer implementing it
 until it is truly necessary.
 
+### Decision###
 So we are going with the first option for now.
