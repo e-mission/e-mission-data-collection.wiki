@@ -39,7 +39,7 @@ The metadata for each entry consists of:
 2. `read_ts`: The timestamp at which the entry was last read
 3. `type`: `'document'`, `'rw-document'`, `'message'` or `'file'`
 4. `key`: e.g. `'data/game'` or `'background/accelerometer'`
-4. `processed_ts`: an indication that the entry was processed successfully after it was read. Might be useful for messages. Remove if not useful.
+4. `platform`: `'android'` or `'ios'`. This helps us parse the data correctly on the server. Putting this as part of the metadata allows us to support 
 5. `plugin`: an indication of the plugin that the document is associated with. Might be useful for documents, to indicate when they can be purged from the cache - a document related to a plugin that is no longer in use can be safely purged.
 6. `weight`: `"light"` to represent small and quick data that can be transferred over all types of network; `"heavy"` to represent heavyweight data, such as user screens, that should be preferentially be transferred only over WiFi (if the user specifies).
 
@@ -49,54 +49,52 @@ Here is an example for each type of entry.
 
 1. _Read only document_: 
 
-```
-{
-  "metadata": {
-    "write_ts": 1435856137,
-    "read_ts": 1435856138,
-    "type": "document",
-    "key": "data/carbon_footprint",
-    "plugin": "data"
-  },
-  "data" : {
-    "mine": 45.64,
-    "avg": 21.35,
-    "optimal": 44.21
-  }
-}
-```
-
+    ```
+    {
+      "metadata": {
+        "write_ts": 1435856137,
+        "read_ts": 1435856138,
+        "type": "document",
+        "key": "data/carbon_footprint",
+        "plugin": "data"
+      },
+      "data" : {
+        "mine": 45.64,
+        "avg": 21.35,
+        "optimal": 44.21
+      }
+    }
+    ```
 1. _Message_:
-```
-{
-  "metadata": {
-    "write_ts": 1435856237,
-    "read_ts": 1435856238,
-    "type": "message",
-    "key": "background/location",
-    // processed_ts is not yet set because it hasn't yet been processed
-  },
-  "data" : {
-    "mLat": 45.64,
-    "mLng": 21.35,
-    "time": 1435856237,
-  }
-}
-```
-
+    ```
+    {
+      "metadata": {
+        "write_ts": 1435856237,
+        "read_ts": 1435856238,
+        "type": "message",
+        "key": "background/location",
+        // processed_ts is not yet set because it hasn't yet been processed
+      },
+      "data" : {
+        "mLat": 45.64,
+        "mLng": 21.35,
+        "time": 1435856237,
+      }
+    }
+    ```
 1. _Read/Write document_:
-```
-{
-  "metadata": {
-    "write_ts": 1435856237,
-    "read_ts": 1435856238,
-    "type": "rw-document",
-    "key": "diary/mode_confirmation",
-    // processed_ts is not yet set because it hasn't yet been processed
-  },
-  "data" : {
-    "section_id": sid1,
-    "mode": "walking",
-  }
-}
-```
+    ```
+    {
+      "metadata": {
+        "write_ts": 1435856237,
+        "read_ts": 1435856238,
+        "type": "rw-document",
+        "key": "diary/mode_confirmation",
+        // processed_ts is not yet set because it hasn't yet been processed
+      },
+      "data" : {
+        "section_id": sid1,
+        "mode": "walking",
+      }
+    }
+    ```

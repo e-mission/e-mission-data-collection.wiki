@@ -46,3 +46,24 @@ deletion (deletion not yet implemented).
 We are going with option 2 because option 4 is too much of a change
 and is riskier, while option 3 adds a new field which may not exist in the long
 term, and which complicates queries unnecessarily.
+
+# Client side
+
+Options:
+
+1. Use a single sqlite table that expands the metadata but stores the data as a
+CLOB.
+
+1. Create one table for each key, but with the same set of columns. This is
+basically the same as the prior option, only with a physical instead of a
+logical separation between the various tables. Note that it is possible to
+generate table "views" from the previous option that are identical to this
+option, simply by including the key in the select query.
+
+1. Create one table for each key, but with different sets of columns for each
+table. This would include the metadata columns, but require configuration of
+which additional columns to load. At this point, this does not satisfy any
+known use case, and increases complexity, so we will defer implementing it
+until it is truly necessary.
+
+So we are going with the first option for now.
