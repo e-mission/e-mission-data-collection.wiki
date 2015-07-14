@@ -19,8 +19,9 @@ times, or by querying on the node and edge decorators.
   - Mood: We can integrate with mood prompts to provide an indication of travel
     quality over time...
 
-## Big question: Should the segmentation into various modes be part of the
-original structure or should it be a decoration?
+## Big question: 
+
+Should the segmentation into various modes be part of the original structure or should it be a decoration?
 
 1. Argument for structure: The notion of a trip consisting of a set of segments
 seems pretty natural. Each of those decorations can apply to a section in
