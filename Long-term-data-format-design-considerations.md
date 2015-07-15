@@ -70,6 +70,7 @@ addition to a trip.
             }
         ]
     }
+    ```
 
   1. Mood
     ```
@@ -195,6 +196,7 @@ the database does not support storing multiple fields per timestamp.
         ]
     }
     ```
+
   1. Fuel Consumption
     ```
     [
@@ -205,6 +207,8 @@ the database does not support storing multiple fields per timestamp.
          'fuel': 34000,
         }
     }
+    ```
+
   1. Mood
     ```
     {
@@ -224,7 +228,6 @@ the database does not support storing multiple fields per timestamp.
         }
     ]
     ```
-
 
 Note that the difference between the three is basically the location where the
 points are stored (Trip versus Section versus separate DB). The implications
