@@ -313,6 +313,7 @@ objects.
     but it would be better to unify them
   1. 'floor': floor of the building where the user is located (iOS only)
   1. 'ts': timestamp in *sections* since 1970. While choosing between seconds and milliseconds, picked seconds since both iOS and python use it. We can just convert the android version.
+  1. 'formatted_ts': 'ts' formatted in the appropriate timezone. This is useful for us while we are investigating the data.
   1. 'extras': dict of everything that is not standard (hasAccuracy, hasBearing, initialBearing, lat1, lat2...). We do not plan to use any of this right now, but it is useful in case we need the data later. Storage is cheap.
 
 ### `Trip` database'
