@@ -309,7 +309,7 @@ objects.
     but it would be better to unify them
   1. 'floor': floor of the building where the user is located (iOS only)
 
-### `Trip` database'
+### `Trip` database
 Contains a ordered list of trips. Each trip will have the following fields:
 
   1. '_id': unique ID for the trip
